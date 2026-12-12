@@ -7,8 +7,7 @@ This is one of five home apps served at `home.ksl-apps.dev`. The stack (nginx, C
 every API) lives in `~/WebstormProjects/home-server`; read its `README.md` for the full picture.
 
 - Served at `/filet-crochet/` (`baseHref`); calls `/filet-crochet-api/` and `/household-api/`.
-- The API in production is the Spring Boot repo `~/IdeaProjects/filet-crochet`, not the Koa
-  `backend/` folder here. Households: `~/IdeaProjects/household-api-sb`. An API change belongs in
+- The API is the Spring Boot repo `~/IdeaProjects/filet-crochet`. Households: `~/IdeaProjects/household-api-sb`. An API change belongs in
   the Spring repo.
 - Deploy from `home-server`, not from this repo: `make filet-crochet-grid` builds the UI and it is
   live once copied (nginx serves it through a bind mount); `make deploy-filet-crochet` also rebuilds

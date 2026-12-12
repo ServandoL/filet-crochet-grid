@@ -13,10 +13,9 @@ and track your progress stitch by stitch as you work it.
 ## Architecture
 - **Frontend:** Angular 22, TypeScript, standalone components, feature-based
   structure (`core/` services and guards, `features/` editor and patterns)
-- **Backend (production):** the Spring Boot API in
-  [filet-crochet-sb](https://github.com/ServandoL/filet-crochet-sb)
-- **Backend (in this repo, older):** Koa 3 + TypeScript (ESM), MongoDB driver,
-  Zod schemas for validation, Winston logging, rate limiting
+- **Backend:** the Spring Boot API in
+  [filet-crochet-sb](https://github.com/ServandoL/filet-crochet-sb). An older Koa backend lived in
+  `backend/` until 12 Dec 2026; it's in git history.
 - **Deployment:** on the home server, served at `/filet-crochet/` and deployed from the
   `home-server` repo (`make filet-crochet-grid`, or `make deploy-filet-crochet` to include the API).
   The `Dockerfile`, `docker-compose.yml` and `nginx/` here are the older standalone setup.
@@ -44,9 +43,7 @@ npm install
 npm start            # Angular dev server on http://localhost:4200
 ```
 
-Run the Spring Boot API and household-api alongside it (see the proxy ports above). The older Koa
-backend still runs with `cd backend && npm install && npm run build && npm start`, but production
-doesn't use it. Avoid `docker compose up`: the standalone stack binds ports 80 and 443.
+Run the Spring Boot API and household-api alongside it (see the proxy ports above). Avoid `docker compose up`: the standalone stack binds ports 80 and 443.
 
 ## Tests
 Angular unit specs cover the grid canvas, grid editor, and grid utilities
