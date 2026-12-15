@@ -1,0 +1,7 @@
+# pnpm 11 refuses to install while a dependency's build script is neither allowed nor
+# denied. None of these are needed: esbuild and the others ship prebuilt binaries.
+allowBuilds:
+  '@parcel/watcher': false
+  esbuild: false
+  lmdb: false
+  msgpackr-extract: false

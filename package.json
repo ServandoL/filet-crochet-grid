@@ -7,9 +7,9 @@
     "build": "ng build --configuration production",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "docker:up": "npm run build --configuration=production && docker compose up --build -d",
+    "docker:up": "pnpm run build && docker compose up --build -d",
     "docker:down": "docker compose down",
-    "docker:restart": "npm run docker:down && npm run docker:up"
+    "docker:restart": "pnpm run docker:down && pnpm run docker:up"
   },
   "prettier": {
     "printWidth": 100,
@@ -24,7 +24,7 @@
     ]
   },
   "private": true,
-  "packageManager": "npm@10.9.4",
+  "packageManager": "pnpm@11.14.0",
   "dependencies": {
     "@angular/cdk": "^22.3.2",
     "@angular/common": "^22.3.2",

@@ -11,7 +11,7 @@ every API) lives in `~/WebstormProjects/home-server`; read its `README.md` for t
   the Spring repo.
 - Deploy from `home-server`, not from this repo: `make filet-crochet-grid` builds the UI and it is
   live once copied (nginx serves it through a bind mount); `make deploy-filet-crochet` also rebuilds
-  the API. The `Dockerfile`, `docker-compose.yml`, `nginx/` and `npm run docker:*` scripts here are
+  the API. The `Dockerfile`, `docker-compose.yml`, `nginx/` and `pnpm run docker:*` scripts here are
   an older standalone setup that binds ports 80/443; don't run them.
 - `@home/ui` is a packed tarball from `~/WebstormProjects/home-ui-theme`, pinned in `package.json`
   as `file:…/builds/home-ui-X.Y.Z.tgz`. The app uses its shell, household gate and realtime
@@ -20,8 +20,8 @@ every API) lives in `~/WebstormProjects/home-server`; read its `README.md` for t
 
 ## Working here
 
-- npm, not pnpm (`package-lock.json`). After editing the `@home/ui` pin, run `npm install`.
-  `npm run build` must pass before a deploy; `npm test` runs the unit tests.
+- pnpm (`pnpm-lock.yaml`), like the other home apps. After editing the `@home/ui` pin, run `pnpm install`.
+  `pnpm run build` must pass before a deploy; `pnpm test` runs the unit tests.
 - Commit and push straight to `main`. Messages: `feat: …` / `fix: …`, or
   `Bump @home/ui to X.Y.Z: <what changed>`.
 - Feature work is planned in `openspec/` (specs and changes).

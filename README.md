@@ -39,12 +39,12 @@ shipped changes — start there to see how a feature evolved.
 
 ## Running locally
 ```bash
-npm install
-npm start            # Angular dev server on http://localhost:4200
+pnpm install
+pnpm start           # Angular dev server on http://localhost:4200
 ```
 
 Run the Spring Boot API and household-api alongside it (see the proxy ports above). Avoid `docker compose up`: the standalone stack binds ports 80 and 443.
 
 ## Tests
 Angular unit specs cover the grid canvas, grid editor, and grid utilities
-(`*.spec.ts` alongside the code). Run with `npm test`.
+(`*.spec.ts` alongside the code). Run with `pnpm test`.
