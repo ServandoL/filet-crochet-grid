@@ -46,7 +46,12 @@
     </div>
 
     @if (renaming()) {
-      <form (ngSubmit)="saveRename()" novalidate class="flex flex-col gap-2">
+      <form
+        [formGroup]="renameForm"
+        (ngSubmit)="saveRename()"
+        novalidate
+        class="flex flex-col gap-2"
+      >
         <label for="rename-title" class="text-sm font-medium app-text-muted">Title</label>
         <input
           id="rename-title"

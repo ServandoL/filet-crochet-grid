@@ -6,7 +6,7 @@ import {
   OnInit,
   signal,
 } from '@angular/core';
-import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Title } from '@angular/platform-browser';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -62,6 +62,8 @@ export class CounterListComponent implements OnInit {
       Validators.pattern(/\S/),
     ],
   });
+  /** [formGroup] lets Angular handle submit; a bare <form> would reload the page. */
+  readonly form = new FormGroup({ title: this.title });
 
   ngOnInit(): void {
     this.titleService.setTitle('Counters — Filet Crochet Grid');

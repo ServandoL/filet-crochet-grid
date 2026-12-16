@@ -23,6 +23,16 @@ function counter(id: string, title: string, count: number): Counter {
   };
 }
 
+/** Types into the form's input and submits it the way a browser does; true if the page would reload. */
+function submitForm(root: HTMLElement, value: string): boolean {
+  const input = root.querySelector('form input') as HTMLInputElement;
+  input.value = value;
+  input.dispatchEvent(new Event('input'));
+  const submit = new Event('submit', { cancelable: true });
+  root.querySelector('form')!.dispatchEvent(submit);
+  return !submit.defaultPrevented;
+}
+
 describe('CounterListComponent', () => {
   let fixture: ComponentFixture<CounterListComponent>;
   let http: HttpTestingController;
@@ -104,6 +114,15 @@ describe('CounterListComponent', () => {
     const create = http.expectOne({ url: BASE, method: 'POST' });
     expect(create.request.body).toEqual({ title: 'Mittens' });
     create.flush(counter('c9', 'Mittens', 0));
+    expect(router.navigate).toHaveBeenCalledWith(['/counters', 'c9']);
+  });
+
+  it('creates a counter from the form without reloading the page', () => {
+    load([]);
+    fixture.componentInstance.startCreating();
+    fixture.detectChanges();
+    expect(submitForm(fixture.nativeElement, 'Mittens')).toBe(false);
+    http.expectOne({ url: BASE, method: 'POST' }).flush(counter('c9', 'Mittens', 0));
     expect(router.navigate).toHaveBeenCalledWith(['/counters', 'c9']);
   });
 

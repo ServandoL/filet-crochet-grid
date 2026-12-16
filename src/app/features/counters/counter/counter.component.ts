@@ -13,7 +13,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
-import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Title } from '@angular/platform-browser';
 import { catchError, concatMap, debounceTime, filter, map, merge, of, Subject } from 'rxjs';
@@ -66,6 +66,8 @@ export class CounterComponent {
       Validators.pattern(/\S/),
     ],
   });
+  /** [formGroup] lets Angular handle submit; a bare <form> would reload the page. */
+  readonly renameForm = new FormGroup({ title: this.titleControl });
 
   private readonly menuRoot = viewChild<ElementRef<HTMLElement>>('menuRoot');
   private readonly taps = new Subject<1 | -1>();

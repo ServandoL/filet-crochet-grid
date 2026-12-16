@@ -25,6 +25,16 @@ function counter(count: number, title = 'Blue scarf'): Counter {
   };
 }
 
+/** Types into the form's input and submits it the way a browser does; true if the page would reload. */
+function submitForm(root: HTMLElement, value: string): boolean {
+  const input = root.querySelector('form input') as HTMLInputElement;
+  input.value = value;
+  input.dispatchEvent(new Event('input'));
+  const submit = new Event('submit', { cancelable: true });
+  root.querySelector('form')!.dispatchEvent(submit);
+  return !submit.defaultPrevented;
+}
+
 describe('CounterComponent', () => {
   let fixture: ComponentFixture<CounterComponent>;
   let http: HttpTestingController;
@@ -190,6 +200,14 @@ describe('CounterComponent', () => {
     expect(text()).toContain('Red scarf');
     expect(page().count()).toBe(5);
     steps()[0].flush(counter(5, 'Red scarf'));
+  });
+
+  it('renames from the form without reloading the page', () => {
+    page().startRename();
+    fixture.detectChanges();
+    expect(submitForm(fixture.nativeElement, 'Red scarf')).toBe(false);
+    http.expectOne({ url: `${BASE}/c1`, method: 'PATCH' }).flush(counter(4, 'Red scarf'));
+    expect(page().renaming()).toBe(false);
   });
 
   it('refuses a blank title', () => {
