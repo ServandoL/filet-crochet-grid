@@ -1,0 +1,243 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+  TestRequest,
+} from '@angular/common/http/testing';
+import { provideRouter, Router } from '@angular/router';
+import { ToastService } from '@home/ui';
+import { HouseholdChange, HouseholdEvents } from '@home/ui/realtime';
+import { filter, Subject } from 'rxjs';
+import { Counter } from '../../../core/models/counter.model';
+import { CounterComponent } from './counter.component';
+
+const BASE = '/filet-crochet-api/api/counters';
+
+function counter(count: number, title = 'Blue scarf'): Counter {
+  return {
+    _id: 'c1',
+    title,
+    count,
+    createdAt: '2026-12-15T10:00:00',
+    updatedAt: '2026-12-15T10:00:00',
+  };
+}
+
+describe('CounterComponent', () => {
+  let fixture: ComponentFixture<CounterComponent>;
+  let http: HttpTestingController;
+  let toast: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
+  let changes: Subject<HouseholdChange>;
+  let resync: Subject<void>;
+  let router: Router;
+
+  beforeEach(async () => {
+    vi.useFakeTimers({
+      toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'],
+    });
+    toast = { success: vi.fn(), error: vi.fn() };
+    changes = new Subject();
+    resync = new Subject();
+    await TestBed.configureTestingModule({
+      imports: [CounterComponent],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        { provide: ToastService, useValue: toast },
+        {
+          provide: HouseholdEvents,
+          useValue: {
+            changes,
+            resync,
+            on: (resource: string) => changes.pipe(filter((c) => c.resource === resource)),
+          },
+        },
+      ],
+    }).compileComponents();
+    http = TestBed.inject(HttpTestingController);
+    router = TestBed.inject(Router);
+    vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    fixture = TestBed.createComponent(CounterComponent);
+    fixture.componentRef.setInput('id', 'c1');
+    fixture.detectChanges();
+    http.expectOne(`${BASE}/c1`).flush(counter(4));
+    fixture.detectChanges();
+  });
+
+  afterEach(() => {
+    http.verify();
+    vi.useRealTimers();
+  });
+
+  const page = () => fixture.componentInstance;
+  const text = () => (fixture.nativeElement as HTMLElement).textContent ?? '';
+  const button = (label: string) =>
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+      `button[aria-label="${label}"]`,
+    )!;
+  const steps = (): TestRequest[] => http.match(`${BASE}/c1/step`);
+
+  it('shows the title and the count', () => {
+    expect(text()).toContain('Blue scarf');
+    expect(text()).toContain('4');
+    expect(text()).toContain('rows');
+    // jsdom has no wake lock, so no promise that the screen stays on.
+    expect(text()).not.toContain('Screen stays on');
+  });
+
+  it('counts a tap at once, before the server answers', () => {
+    button('Add one row').click();
+    fixture.detectChanges();
+    expect(page().count()).toBe(5);
+    const [step] = steps();
+    expect(step.request.method).toBe('POST');
+    expect(step.request.body).toEqual({ delta: 1 });
+    step.flush(counter(5));
+    expect(page().count()).toBe(5);
+  });
+
+  it('sends taps one after another and shows the server’s count once all are answered', () => {
+    page().increment();
+    page().increment();
+    page().increment();
+    expect(page().count()).toBe(7);
+
+    // One request at a time, in order.
+    let [first] = steps();
+    expect(steps()).toHaveLength(0);
+    first.flush(counter(5));
+    expect(page().count()).toBe(7);
+    [first] = steps();
+    first.flush(counter(6));
+    [first] = steps();
+    // Another device tapped too: the server's count wins once nothing is waiting.
+    first.flush(counter(8));
+    expect(page().count()).toBe(8);
+  });
+
+  it('takes one away, and not below zero', () => {
+    page().decrement();
+    steps()[0].flush(counter(3));
+    expect(page().count()).toBe(3);
+
+    page().count.set(0);
+    fixture.detectChanges();
+    expect(button('Take one row away').disabled).toBe(true);
+    page().decrement();
+    expect(steps()).toHaveLength(0);
+    expect(page().count()).toBe(0);
+  });
+
+  it('puts back the server’s count when a tap fails', () => {
+    page().increment();
+    page().increment();
+    steps()[0].flush('down', { status: 503, statusText: 'Unavailable' });
+    expect(toast.error).toHaveBeenCalledExactlyOnceWith('Couldn’t save that count. Try again.');
+    steps()[0].flush('down', { status: 503, statusText: 'Unavailable' });
+    expect(toast.error).toHaveBeenCalledTimes(1);
+
+    http.expectOne(`${BASE}/c1`).flush(counter(4));
+    expect(page().count()).toBe(4);
+  });
+
+  it('goes back to the list when the counter was deleted elsewhere', () => {
+    page().increment();
+    steps()[0].flush(null, { status: 404, statusText: 'Not Found' });
+    expect(toast.error).toHaveBeenCalledWith('This counter was deleted on another device.');
+    expect(router.navigate).toHaveBeenCalledWith(['/counters']);
+  });
+
+  it('reloads when another device changes the count, but not while taps are on their way', () => {
+    changes.next({ resource: 'counters', action: 'updated', id: 'c1' });
+    vi.advanceTimersByTime(300);
+    http.expectOne(`${BASE}/c1`).flush(counter(9));
+    expect(page().count()).toBe(9);
+
+    // Another counter's change is ignored.
+    changes.next({ resource: 'counters', action: 'updated', id: 'c2' });
+    vi.advanceTimersByTime(300);
+    http.expectNone(`${BASE}/c1`);
+
+    page().increment();
+    changes.next({ resource: 'counters', action: 'updated', id: 'c1' });
+    vi.advanceTimersByTime(300);
+    http.expectNone(`${BASE}/c1`);
+    steps()[0].flush(counter(11));
+    expect(page().count()).toBe(11);
+
+    resync.next();
+    vi.advanceTimersByTime(300);
+    http.expectOne(`${BASE}/c1`).flush(counter(11));
+  });
+
+  it('goes back to the list when another device deletes it', () => {
+    changes.next({ resource: 'counters', action: 'deleted', id: 'c1' });
+    expect(router.navigate).toHaveBeenCalledWith(['/counters']);
+  });
+
+  it('renames it and keeps the count being shown', () => {
+    page().increment();
+    page().startRename();
+    page().titleControl.setValue('  Red scarf ');
+    page().saveRename();
+    const rename = http.expectOne({ url: `${BASE}/c1`, method: 'PATCH' });
+    expect(rename.request.body).toEqual({ title: 'Red scarf' });
+    rename.flush(counter(4, 'Red scarf'));
+    fixture.detectChanges();
+    expect(text()).toContain('Red scarf');
+    expect(page().count()).toBe(5);
+    steps()[0].flush(counter(5, 'Red scarf'));
+  });
+
+  it('refuses a blank title', () => {
+    page().startRename();
+    page().titleControl.setValue('   ');
+    page().saveRename();
+    http.expectNone({ url: `${BASE}/c1`, method: 'PATCH' });
+    expect(page().titleInvalid()).toBe(true);
+  });
+
+  it('deletes it after asking', () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    page().delete();
+    http.expectNone({ url: `${BASE}/c1`, method: 'DELETE' });
+
+    confirm.mockReturnValue(true);
+    page().delete();
+    http
+      .expectOne({ url: `${BASE}/c1`, method: 'DELETE' })
+      .flush(null, { status: 204, statusText: 'No Content' });
+    expect(toast.success).toHaveBeenCalledWith('Counter deleted.');
+    expect(router.navigate).toHaveBeenCalledWith(['/counters']);
+    confirm.mockRestore();
+  });
+});
+
+describe('CounterComponent, for a counter that is gone', () => {
+  it('says so', async () => {
+    await TestBed.configureTestingModule({
+      imports: [CounterComponent],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        { provide: ToastService, useValue: { success: vi.fn(), error: vi.fn() } },
+        {
+          provide: HouseholdEvents,
+          useValue: { changes: new Subject(), resync: new Subject(), on: () => new Subject() },
+        },
+      ],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(CounterComponent);
+    fixture.componentRef.setInput('id', 'gone');
+    fixture.detectChanges();
+    TestBed.inject(HttpTestingController)
+      .expectOne(`${BASE}/gone`)
+      .flush(null, { status: 404, statusText: 'Not Found' });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('This counter isn’t here any more.');
+  });
+});

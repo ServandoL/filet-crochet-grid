@@ -33,7 +33,7 @@
     "@angular/forms": "^22.3.2",
     "@angular/platform-browser": "^22.3.2",
     "@angular/router": "^22.3.2",
-    "@home/ui": "file:../home-ui-theme/home/ui-app/builds/home-ui-3.5.2.tgz",
+    "@home/ui": "file:../home-ui-theme/home/ui-app/builds/home-ui-3.6.0.tgz",
     "@ng-icons/core": "^36.2.0",
     "@ng-icons/heroicons": "^36.2.0",
     "@ng-icons/phosphor-icons": "^36.2.0",

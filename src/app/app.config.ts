@@ -6,6 +6,7 @@ import {
   heroArrowLeftSolid,
   heroCheckSolid,
   heroExclamationTriangleSolid,
+  heroHashtagSolid,
   heroPlusSolid,
   heroSquares2x2Solid,
   heroTableCellsSolid,
@@ -36,6 +37,7 @@ export const appConfig: ApplicationConfig = {
       heroArrowLeftSolid,
       heroCheckSolid,
       heroExclamationTriangleSolid,
+      heroHashtagSolid,
       heroPlusSolid,
       heroSquares2x2Solid,
       heroTableCellsSolid,
@@ -45,6 +47,7 @@ export const appConfig: ApplicationConfig = {
       appName: 'Filet Crochet',
       routes: [
         { name: 'Patterns', url: '/patterns', icon: { name: 'heroSquares2x2Solid' } },
+        { name: 'Counters', url: '/counters', icon: { name: 'heroHashtagSolid' } },
         SETTINGS_NAV_ROUTE,
         HELP_NAV_ROUTE,
       ],

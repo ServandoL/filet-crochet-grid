@@ -38,6 +38,20 @@ export const routes: Routes = [
         (m) => m.GridEditorComponent,
       ),
   },
+  {
+    path: 'counters',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/counters/counter-list/counter-list.component').then(
+        (m) => m.CounterListComponent,
+      ),
+  },
+  {
+    path: 'counters/:id',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/counters/counter/counter.component').then((m) => m.CounterComponent),
+  },
   SETTINGS_ROUTE,
   HELP_ROUTE,
   { path: '', redirectTo: 'patterns', pathMatch: 'full' },

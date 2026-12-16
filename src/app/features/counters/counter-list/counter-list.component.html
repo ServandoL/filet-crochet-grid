@@ -1,0 +1,103 @@
+<div class="max-w-4xl mx-auto px-4 py-6">
+  <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+    <h1 class="text-2xl font-bold app-text">Counters</h1>
+    @if (!creating()) {
+      <button
+        type="button"
+        (click)="startCreating()"
+        class="app-button-primary focus-ring inline-flex items-center gap-1.5 rounded-lg px-4 min-h-[44px] text-sm font-semibold"
+      >
+        <ng-icon name="heroPlusSolid" aria-hidden="true" />
+        New counter
+      </button>
+    }
+  </div>
+
+  @if (creating()) {
+    <form
+      (ngSubmit)="create()"
+      novalidate
+      class="app-card rounded-2xl p-4 mb-5 flex flex-col gap-3"
+    >
+      <div class="flex flex-col gap-1">
+        <label for="counter-title" class="text-sm font-medium app-text-muted"
+          >What are you counting?</label
+        >
+        <input
+          id="counter-title"
+          type="text"
+          [formControl]="title"
+          [attr.maxlength]="titleMax"
+          autocomplete="off"
+          placeholder="Blue scarf"
+          class="app-input rounded-lg border px-3 py-2 min-h-[44px] text-base"
+          [class.app-input-invalid]="titleInvalid()"
+          aria-describedby="counter-title-error"
+          autofocus
+        />
+        @if (titleInvalid()) {
+          <p id="counter-title-error" class="text-xs app-text-danger" role="alert">
+            Give it a title.
+          </p>
+        }
+      </div>
+      <div class="flex gap-2 justify-end">
+        <button
+          type="button"
+          (click)="cancelCreating()"
+          class="app-button-secondary focus-ring rounded-lg px-4 min-h-[44px] text-sm font-medium"
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          [disabled]="saving()"
+          class="app-button-primary focus-ring rounded-lg px-4 min-h-[44px] text-sm font-semibold"
+        >
+          {{ saving() ? 'Creating…' : 'Create' }}
+        </button>
+      </div>
+    </form>
+  }
+
+  @if (loading()) {
+    <div class="flex justify-center mt-16" role="status">
+      <span
+        class="app-spinner inline-block h-8 w-8 rounded-full border-4 animate-spin"
+        aria-hidden="true"
+      ></span>
+      <span class="sr-only">Loading counters</span>
+    </div>
+  } @else if (counters().length === 0 && !creating()) {
+    <div class="app-card rounded-2xl text-center px-6 py-12 mt-8">
+      <ng-icon name="heroHashtagSolid" size="3rem" class="app-text-accent" aria-hidden="true" />
+      <p class="app-text font-medium mt-3">No counters yet.</p>
+      <p class="app-text-muted text-sm mt-1">Count the rows of a project with one tap each.</p>
+      <button
+        type="button"
+        (click)="startCreating()"
+        class="app-button-primary focus-ring inline-flex items-center gap-1.5 mt-6 rounded-lg px-5 min-h-[44px] text-sm font-semibold"
+      >
+        <ng-icon name="heroPlusSolid" aria-hidden="true" />
+        New counter
+      </button>
+    </div>
+  } @else {
+    <ul class="grid grid-cols-1 sm:grid-cols-2 gap-3" role="list">
+      @for (counter of counters(); track counter._id) {
+        <li>
+          <a
+            [routerLink]="['/counters', counter._id]"
+            class="app-card focus-ring rounded-2xl shadow-sm p-4 flex items-center justify-between gap-4 hover:shadow-md transition-shadow min-h-[72px]"
+          >
+            <span class="app-text font-semibold truncate">{{ counter.title }}</span>
+            <span class="app-text-accent text-2xl font-bold tabular-nums shrink-0">
+              {{ counter.count
+              }}<span class="sr-only"> {{ counter.count === 1 ? 'row' : 'rows' }}</span>
+            </span>
+          </a>
+        </li>
+      }
+    </ul>
+  }
+</div>

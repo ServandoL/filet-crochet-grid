@@ -1,0 +1,136 @@
+@if (counter(); as c) {
+  <div class="max-w-md mx-auto px-4 py-4 flex flex-col gap-4 min-h-[calc(100dvh-9rem)]">
+    <div class="flex items-center justify-between gap-2">
+      <a routerLink="/counters" class="app-link focus-ring rounded text-sm font-medium"
+        >← Counters</a
+      >
+      <div class="relative" #menuRoot>
+        <button
+          type="button"
+          class="app-button-secondary focus-ring flex h-11 w-11 items-center justify-center rounded-lg"
+          aria-label="More actions"
+          aria-haspopup="menu"
+          [attr.aria-expanded]="menuOpen()"
+          (click)="toggleMenu()"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <circle cx="5" cy="12" r="1.8" />
+            <circle cx="12" cy="12" r="1.8" />
+            <circle cx="19" cy="12" r="1.8" />
+          </svg>
+        </button>
+        @if (menuOpen()) {
+          <div
+            role="menu"
+            class="app-card absolute right-0 top-12 z-30 flex w-44 flex-col overflow-hidden rounded-xl py-1 shadow-lg"
+          >
+            <button
+              type="button"
+              role="menuitem"
+              class="app-text px-4 py-2.5 text-left text-sm"
+              (click)="startRename()"
+            >
+              Rename
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              class="app-text-danger px-4 py-2.5 text-left text-sm"
+              (click)="delete()"
+            >
+              Delete
+            </button>
+          </div>
+        }
+      </div>
+    </div>
+
+    @if (renaming()) {
+      <form (ngSubmit)="saveRename()" novalidate class="flex flex-col gap-2">
+        <label for="rename-title" class="text-sm font-medium app-text-muted">Title</label>
+        <input
+          id="rename-title"
+          type="text"
+          [formControl]="titleControl"
+          [attr.maxlength]="titleMax"
+          autocomplete="off"
+          class="app-input rounded-lg border px-3 py-2 min-h-[44px] text-base"
+          [class.app-input-invalid]="titleInvalid()"
+          aria-describedby="rename-title-error"
+          autofocus
+        />
+        @if (titleInvalid()) {
+          <p id="rename-title-error" class="text-xs app-text-danger" role="alert">
+            Give it a title.
+          </p>
+        }
+        <div class="flex gap-2 justify-end">
+          <button
+            type="button"
+            (click)="cancelRename()"
+            class="app-button-secondary focus-ring rounded-lg px-4 min-h-[44px] text-sm font-medium"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            class="app-button-primary focus-ring rounded-lg px-4 min-h-[44px] text-sm font-semibold"
+          >
+            Save
+          </button>
+        </div>
+      </form>
+    } @else {
+      <h1 class="app-text text-2xl font-bold text-center break-words">{{ c.title }}</h1>
+    }
+
+    <section class="flex flex-col items-center gap-1 py-4" aria-label="Count">
+      <p
+        class="app-text text-[7rem] leading-none font-bold tabular-nums"
+        aria-live="polite"
+        aria-atomic="true"
+      >
+        {{ count() }}<span class="sr-only"> {{ rowsLabel() }}</span>
+      </p>
+      <p class="app-text-muted text-sm" aria-hidden="true">{{ rowsLabel() }}</p>
+      @if (awake()) {
+        <p class="app-text-subtle text-xs">Screen stays on</p>
+      }
+    </section>
+
+    <div class="mt-auto flex flex-col gap-6">
+      <button
+        type="button"
+        class="app-button-secondary focus-ring self-center rounded-xl h-14 w-32 text-xl font-semibold disabled:opacity-50"
+        aria-label="Take one row away"
+        [disabled]="count() === 0"
+        (click)="decrement()"
+      >
+        −1
+      </button>
+      <button
+        type="button"
+        class="app-button-primary focus-ring rounded-3xl h-44 w-full text-6xl font-bold select-none touch-manipulation"
+        aria-label="Add one row"
+        (click)="increment()"
+      >
+        +1
+      </button>
+    </div>
+  </div>
+} @else if (missing()) {
+  <div class="app-card max-w-md mx-auto mt-10 rounded-2xl px-6 py-10 text-center">
+    <p class="app-text font-medium">This counter isn’t here any more.</p>
+    <a routerLink="/counters" class="app-link mt-3 inline-block text-sm font-medium"
+      >Back to counters</a
+    >
+  </div>
+} @else {
+  <div class="flex justify-center mt-16" role="status">
+    <span
+      class="app-spinner inline-block h-8 w-8 rounded-full border-4 animate-spin"
+      aria-hidden="true"
+    ></span>
+    <span class="sr-only">Loading the counter</span>
+  </div>
+}
