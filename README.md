@@ -45,6 +45,18 @@ pnpm start           # Angular dev server on http://localhost:4200
 
 Run the Spring Boot API and household-api alongside it (see the proxy ports above). Avoid `docker compose up`: the standalone stack binds ports 80 and 443.
 
+### End-to-end, with the real APIs
+```bash
+scripts/e2e-local.sh up       # throwaway MongoDB + both APIs + ng serve, on localhost only
+scripts/e2e-local.sh status
+scripts/e2e-local.sh down     # stops everything; the database goes with it
+```
+
+It builds household-api and the Spring Boot API from `~/IdeaProjects` and runs them in their
+`local` profile, which skips Cloudflare Access and signs every request in as `dev@example.com`,
+then creates a household for that member. MongoDB runs in Docker on `127.0.0.1:27017` with no
+volume, so every run starts empty; it never connects to Atlas.
+
 ## Tests
 Angular unit specs cover the grid canvas, grid editor, and grid utilities
 (`*.spec.ts` alongside the code). Run with `pnpm test`.

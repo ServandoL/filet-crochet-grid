@@ -171,6 +171,9 @@ Vitest via `@angular/build:unit-test` (`pnpm test`), jsdom. Specs sit next to th
 1. `pnpm run build` passes (budgets: 500 kB warn initial, 4 kB per component style).
 2. `pnpm test` passes; new logic has a spec.
 3. No axe violations on the touched screens (`pnpm start`, check console).
+   For a change that crosses the API, test it end to end with `scripts/e2e-local.sh up` (real
+   APIs in their `local` profile, throwaway MongoDB on localhost; `down` when done) and check the
+   data with `docker exec e2e-filet-crochet-mongo mongosh CROCHET`. Never point tests at Atlas.
 4. `help.ts` updated if user-facing behaviour changed.
 5. If the API changed, the Spring repo change exists and `core/models` matches its DTOs.
 6. Don't run the `docker:*` scripts; deploy is from `~/WebstormProjects/home-server`.
