@@ -40,7 +40,7 @@ src/app/
   help.ts              Help page content — update it when user-visible behaviour changes
   core/
     models/            pattern.model.ts (Pattern, Progress, DTOs, Set<->wire helpers), counter.model.ts
-    services/          pattern-api, counter-api, auth  (thin HttpClient wrappers, providedIn root)
+    services/          pattern-api, counter-api, auth  (thin HttpClient wrappers, @Service())
     guards/ interceptors/
   features/
     editor/            grid-editor, components/{grid-canvas,grid-row-headers,grid-col-headers},

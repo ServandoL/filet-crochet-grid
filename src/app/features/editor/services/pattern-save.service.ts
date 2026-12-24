@@ -1,4 +1,4 @@
-import {DestroyRef, inject, Injectable} from '@angular/core';
+import { DestroyRef, inject, Service } from '@angular/core';
 import {PatternApiService} from '../../../core/services/pattern-api.service';
 import {GridState} from '../models/grid-state.model';
 import {filledSetToArray} from '../../../core/models/pattern.model';
@@ -6,7 +6,7 @@ import {createSavePipeline, SavePipeline} from './create-save-pipeline';
 
 export type {SaveStatus} from './create-save-pipeline';
 
-@Injectable({providedIn: 'root'})
+@Service()
 export class PatternSaveService {
   private readonly api = inject(PatternApiService);
   private readonly pipeline: SavePipeline<GridState> = createSavePipeline(

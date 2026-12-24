@@ -27,7 +27,7 @@ and update this file. When that MCP is connected, check any API you haven't used
 | Detail page with a route `id` input, realtime and optimistic writes | `src/app/features/counters/counter/counter.component.ts` |
 | Small presentational component with input/output and a confirm dialog | `src/app/features/patterns/pattern-card/pattern-card.component.ts` (+ `.html`) |
 | Form | Signal Forms per section 6 (none in the app yet); markup, labels and error text from `src/app/features/counters/counter-list/counter-list.component.html` |
-| HTTP service | `src/app/core/services/counter-api.service.ts`, with `@Service()` instead of `@Injectable` |
+| HTTP service | `src/app/core/services/counter-api.service.ts` |
 | Debounced state saved to the API | `src/app/features/editor/services/create-save-pipeline.ts` + `pattern-save.service.ts` |
 | Functional guard / interceptor | `src/app/core/guards/auth.guard.ts`, `src/app/features/editor/guards/unsaved-changes.guard.ts`, `src/app/core/interceptors/auth.interceptor.ts` |
 | Route | `src/app/app.routes.ts` |
@@ -78,11 +78,9 @@ and update this file. When that MCP is connected, check any API you haven't used
 
 ## 4. Services and DI
 
-- New singleton services use `@Service()` from `@angular/core` (Angular 22; auto-provided in root,
-  `TestBed.inject` works as before). One job per service: `core/services/*-api.service.ts` wrap
+- Singleton services use `@Service()` from `@angular/core` (Angular 22; auto-provided in root,
+  `TestBed.inject` and `{ provide: X, useValue }` fakes work as before). One job per service: `core/services/*-api.service.ts` wrap
   `HttpClient` and return typed `Observable`s; components subscribe.
-- The 5 existing services still use `@Injectable({ providedIn: 'root' })`. Leave them unless you're
-  converting all of them in one change (`ng generate @angular/core:service-migration`).
 - Use `@Injectable` only for something that must not be auto-provided at root (a component-level
   provider); `@Service({ autoProvided: false })` is the alternative.
 - A reusable piece of stateful logic that isn't a service is a plain factory taking a

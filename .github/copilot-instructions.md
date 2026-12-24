@@ -36,5 +36,5 @@ You are an expert in TypeScript, Angular, and scalable web application developme
 - Do not assume globals like (`new Date()`) are available.
 ## Services
 - Design services around a single responsibility
-- Use the `@Service()` decorator for new singleton services (existing ones use `@Injectable({ providedIn: 'root' })`)
+- Use the `@Service()` decorator for singleton services, not `@Injectable({ providedIn: 'root' })`
 - Use the `inject()` function instead of constructor injection

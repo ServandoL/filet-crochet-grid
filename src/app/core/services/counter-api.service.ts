@@ -1,10 +1,10 @@
-import { inject, Injectable } from '@angular/core';
+import { inject, Service } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 import { Counter } from '../models/counter.model';
 
 /** The household's row counters. */
-@Injectable({ providedIn: 'root' })
+@Service()
 export class CounterApiService {
   private readonly http = inject(HttpClient);
   private readonly base = `${environment.apiBaseUrl}/api/counters`;
