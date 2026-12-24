@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, MockInstance, vi } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import {
@@ -216,6 +216,103 @@ describe('CounterComponent', () => {
     page().saveRename();
     http.expectNone({ url: `${BASE}/c1`, method: 'PATCH' });
     expect(page().titleInvalid()).toBe(true);
+  });
+
+  describe('reset', () => {
+    let confirm: MockInstance<(message?: string) => boolean>;
+    beforeEach(() => {
+      confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    });
+    afterEach(() => confirm.mockRestore());
+
+    const setCounts = (): TestRequest[] => http.match({ url: `${BASE}/c1/count`, method: 'PUT' });
+    const undo = () => toast.success.mock.calls.at(-1)![1].action.run();
+
+    it('is in the ⋯ menu, between Rename and Delete', () => {
+      button('More actions').click();
+      fixture.detectChanges();
+      const items = [
+        ...(fixture.nativeElement as HTMLElement).querySelectorAll('[role="menuitem"]'),
+      ].map((item) => item.textContent?.trim());
+      expect(items).toEqual(['Rename', 'Reset count', 'Delete']);
+    });
+
+    it('can’t be chosen at zero', () => {
+      page().count.set(0);
+      button('More actions').click();
+      fixture.detectChanges();
+      const reset = [
+        ...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>(
+          '[role="menuitem"]',
+        ),
+      ].find((item) => item.textContent?.includes('Reset'))!;
+      expect(reset.disabled).toBe(true);
+      page().reset();
+      expect(confirm).not.toHaveBeenCalled();
+      expect(setCounts()).toHaveLength(0);
+    });
+
+    it('asks first, showing the count, and does nothing when cancelled', () => {
+      confirm.mockReturnValue(false);
+      page().reset();
+      expect(confirm).toHaveBeenCalledWith('Reset “Blue scarf” to 0? It’s on 4 rows now.');
+      expect(setCounts()).toHaveLength(0);
+      expect(page().count()).toBe(4);
+    });
+
+    it('sets the count to 0 and offers Undo once saved', () => {
+      page().reset();
+      expect(page().count()).toBe(0);
+      const [reset] = setCounts();
+      expect(reset.request.body).toEqual({ count: 0 });
+      expect(toast.success).not.toHaveBeenCalled();
+      reset.flush(counter(0));
+      expect(toast.success).toHaveBeenCalledWith('“Blue scarf” reset to 0.', {
+        action: { label: 'Undo', run: expect.any(Function) },
+      });
+
+      undo();
+      expect(page().count()).toBe(4);
+      const [back] = setCounts();
+      expect(back.request.body).toEqual({ count: 4 });
+      back.flush(counter(4));
+      expect(page().count()).toBe(4);
+    });
+
+    it('goes in line after taps already sent', () => {
+      page().increment();
+      page().reset();
+      expect(confirm).toHaveBeenCalledWith('Reset “Blue scarf” to 0? It’s on 5 rows now.');
+      expect(setCounts()).toHaveLength(0);
+      steps()[0].flush(counter(5));
+      expect(page().count()).toBe(0);
+      setCounts()[0].flush(counter(0));
+      expect(page().count()).toBe(0);
+
+      undo();
+      setCounts()[0].flush(counter(5));
+      expect(page().count()).toBe(5);
+    });
+
+    it('offers no Undo when the reset fails, and shows the server’s count', () => {
+      page().reset();
+      setCounts()[0].flush('down', { status: 503, statusText: 'Unavailable' });
+      expect(toast.success).not.toHaveBeenCalled();
+      expect(toast.error).toHaveBeenCalledWith('Couldn’t save that count. Try again.');
+      http.expectOne(`${BASE}/c1`).flush(counter(4));
+      expect(page().count()).toBe(4);
+    });
+
+    it('still undoes after leaving the page', () => {
+      page().reset();
+      setCounts()[0].flush(counter(0));
+      fixture.destroy();
+      undo();
+      const [back] = setCounts();
+      expect(back.request.body).toEqual({ count: 4 });
+      back.flush(counter(4));
+      expect(toast.success).toHaveBeenLastCalledWith('“Blue scarf” is back on 4.');
+    });
   });
 
   it('deletes it after asking', () => {

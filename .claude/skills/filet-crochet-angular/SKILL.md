@@ -177,7 +177,6 @@ Vitest via `@angular/build:unit-test` (`pnpm test`), jsdom. Specs sit next to th
 
 ## Known deviations (fix when you're in that file, not as drive-by churn)
 
-- `counter.component.ts` uses `@HostListener` for outside-click and Escape — move to `host: {}`.
 - `grid-canvas` removes touch listeners in `ngOnDestroy`; `DestroyRef.onDestroy` is preferred.
 - `pattern-api.service.ts` uses `{inject}`-style imports without spaces; follow Prettier
   (`printWidth 100`, single quotes) on new code.

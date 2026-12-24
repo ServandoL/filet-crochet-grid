@@ -25,7 +25,7 @@ export const FILET_CROCHET_HELP: HelpContent = {
     },
     {
       title: 'Count rows',
-      text: 'On Counters, tap New counter and give it a title, such as the project it’s for. Tap +1 at the end of each row, and −1 if you counted one too many. The screen stays on while a counter is open, where your browser allows it.',
+      text: 'On Counters, tap New counter and give it a title, such as the project it’s for. Tap +1 at the end of each row, and −1 if you counted one too many. To start again from 0, open the ⋯ menu and choose Reset count; it asks first, and Undo on the message after puts the old count back. The screen stays on while a counter is open, where your browser allows it.',
       link: { label: 'Open Counters', url: '/counters' },
     },
   ],

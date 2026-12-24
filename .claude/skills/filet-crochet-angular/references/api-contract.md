@@ -39,6 +39,7 @@ Stale progress = `pattern.updatedAt > progress.updatedAt` (editor shows a banner
 | POST | `/api/counters` | `{ title }` | 201 `Counter` (count 0) | 400, 409 `{ message }` household limit |
 | PATCH | `/api/counters/{id}` | `{ title }` | 200 `Counter` | 400, 404 |
 | POST | `/api/counters/{id}/step` | `{ delta: 1 \| -1 }` | 200 `Counter` (never below 0) | 400, 404 |
+| PUT | `/api/counters/{id}/count` | `{ count: number }` (≥ 0) | 200 `Counter` (reset, or undo a reset) | 400, 404 |
 | DELETE | `/api/counters/{id}` | — | 204 | 404 |
 
 `title`: not blank, ≤ 80 chars, stored trimmed. `Counter`: `_id`, `title`, `count`, `createdAt`, `updatedAt`.
@@ -52,7 +53,7 @@ Every successful write publishes `{ resource, action, id }` to the household's o
 |---|---|---|
 | `patterns` | created, updated, deleted | pattern id |
 | `progress` | updated, deleted | **pattern** id |
-| `counters` | created, updated (rename and step), deleted | counter id |
+| `counters` | created, updated (rename, step and set count), deleted | counter id |
 
 `events.resync` fires when the stream reconnects — refetch then too.
 

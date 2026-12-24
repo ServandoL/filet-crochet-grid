@@ -2,9 +2,9 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   effect,
   ElementRef,
-  HostListener,
   inject,
   input,
   signal,
@@ -22,6 +22,8 @@ import { HouseholdChange, HouseholdEvents } from '@home/ui/realtime';
 import { CounterApiService } from '../../../core/services/counter-api.service';
 import { Counter, COUNTER_TITLE_MAX } from '../../../core/models/counter.model';
 
+/** What goes to the server, in order: a tap, or a count set outright (reset, or its undo). */
+type CountChange = { step: 1 | -1 } | { set: number; saved?: () => void };
 type StepResult = { ok: true; counter: Counter } | { ok: false; status: number };
 
 /**
@@ -31,12 +33,20 @@ type StepResult = { ok: true; counter: Counter } | { ok: false; status: number }
  * A tap changes the number at once. Taps go to the server one after another, so none is lost or
  * reordered; the server's count is shown once none is waiting. A failed tap puts the server's
  * count back. Another device's change reloads the counter, unless taps are still being sent.
+ *
+ * Reset sits in the ⋯ menu, away from the counting buttons, and asks first. It goes in line with
+ * the taps, so a tap sent before it can't land after it, and once saved it offers Undo, which sets
+ * the old count back.
  */
 @Component({
   selector: 'app-counter',
   imports: [ReactiveFormsModule, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './counter.component.html',
+  host: {
+    '(document:click)': 'closeMenuOutside($event)',
+    '(document:keydown.escape)': 'closeMenu()',
+  },
 })
 export class CounterComponent {
   private readonly api = inject(CounterApiService);
@@ -44,6 +54,7 @@ export class CounterComponent {
   private readonly toast = inject(ToastService);
   private readonly titleService = inject(Title);
   private readonly events = inject(HouseholdEvents);
+  private destroyed = false;
 
   /** The counter's id, from the route. */
   readonly id = input.required<string>();
@@ -70,13 +81,15 @@ export class CounterComponent {
   readonly renameForm = new FormGroup({ title: this.titleControl });
 
   private readonly menuRoot = viewChild<ElementRef<HTMLElement>>('menuRoot');
-  private readonly taps = new Subject<1 | -1>();
-  /** Taps sent and not yet answered. */
+  private readonly taps = new Subject<CountChange>();
+  /** Taps (and resets) sent and not yet answered. */
   private pending = 0;
   /** A tap failed in this run of taps: reload once they're all answered. */
   private failed = false;
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => (this.destroyed = true));
+
     effect(() => {
       const id = this.id();
       untracked(() => this.load(id));
@@ -84,9 +97,15 @@ export class CounterComponent {
 
     this.taps
       .pipe(
-        concatMap((delta) =>
-          this.api.step(this.id(), delta).pipe(
-            map((counter): StepResult => ({ ok: true, counter })),
+        concatMap((change) =>
+          ('step' in change
+            ? this.api.step(this.id(), change.step)
+            : this.api.setCount(this.id(), change.set)
+          ).pipe(
+            map((counter): StepResult => {
+              if ('set' in change) change.saved?.();
+              return { ok: true, counter };
+            }),
             catchError((error: HttpErrorResponse) =>
               of<StepResult>({ ok: false, status: error.status }),
             ),
@@ -121,18 +140,53 @@ export class CounterComponent {
   increment(): void {
     if (!this.counter()) return;
     this.count.update((n) => n + 1);
-    this.send(1);
+    this.send({ step: 1 });
   }
 
   decrement(): void {
     if (!this.counter() || this.count() <= 0) return;
     this.count.update((n) => n - 1);
-    this.send(-1);
+    this.send({ step: -1 });
   }
 
-  private send(delta: 1 | -1): void {
+  /** Asks, then sets the count to 0; once saved, a toast offers to put the old count back. */
+  reset(): void {
+    this.menuOpen.set(false);
+    const c = this.counter();
+    const previous = this.count();
+    if (!c || previous === 0) return;
+    const rows = previous === 1 ? '1 row' : `${previous} rows`;
+    if (!window.confirm(`Reset “${c.title}” to 0? It’s on ${rows} now.`)) return;
+    const id = c._id;
+    this.count.set(0);
+    this.send({
+      set: 0,
+      saved: () =>
+        this.toast.success(`“${c.title}” reset to 0.`, {
+          action: { label: 'Undo', run: () => this.undoReset(id, c.title, previous) },
+        }),
+    });
+  }
+
+  /**
+   * Puts the count from before a reset back. From this counter's page it goes in line with the
+   * taps; once the page is left (the toast can outlive it), straight to the server.
+   */
+  private undoReset(id: string, title: string, previous: number): void {
+    if (this.destroyed || id !== this.id()) {
+      this.api.setCount(id, previous).subscribe({
+        next: () => this.toast.success(`“${title}” is back on ${previous}.`),
+        error: () => this.toast.error('Couldn’t undo the reset. Try again.'),
+      });
+      return;
+    }
+    this.count.set(previous);
+    this.send({ set: previous });
+  }
+
+  private send(change: CountChange): void {
     this.pending++;
-    this.taps.next(delta);
+    this.taps.next(change);
   }
 
   private answered(result: StepResult): void {
@@ -202,13 +256,11 @@ export class CounterComponent {
     });
   }
 
-  @HostListener('document:click', ['$event'])
   protected closeMenuOutside(event: MouseEvent): void {
     if (this.menuOpen() && !this.menuRoot()?.nativeElement.contains(event.target as Node))
       this.menuOpen.set(false);
   }
 
-  @HostListener('document:keydown.escape')
   protected closeMenu(): void {
     this.menuOpen.set(false);
   }
