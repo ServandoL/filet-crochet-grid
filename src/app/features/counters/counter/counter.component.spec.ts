@@ -99,7 +99,7 @@ describe('CounterComponent', () => {
   });
 
   it('counts a tap at once, before the server answers', () => {
-    button('Add one row').click();
+    button('+1, add one row').click();
     fixture.detectChanges();
     expect(page().count()).toBe(5);
     const [step] = steps();
@@ -135,7 +135,7 @@ describe('CounterComponent', () => {
 
     page().count.set(0);
     fixture.detectChanges();
-    expect(button('Take one row away').disabled).toBe(true);
+    expect(button('−1, take one row away').disabled).toBe(true);
     page().decrement();
     expect(steps()).toHaveLength(0);
     expect(page().count()).toBe(0);
