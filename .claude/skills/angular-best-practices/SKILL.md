@@ -26,7 +26,7 @@ and update this file. When that MCP is connected, check any API you haven't used
 | Routed page that loads data and refetches | `src/app/features/patterns/pattern-list/pattern-list.component.ts` |
 | Detail page with a route `id` input, realtime and optimistic writes | `src/app/features/counters/counter/counter.component.ts` |
 | Small presentational component with input/output and a confirm dialog | `src/app/features/patterns/pattern-card/pattern-card.component.ts` (+ `.html`) |
-| Form | Signal Forms per section 6 (none in the app yet); markup, labels and error text from `src/app/features/counters/counter-list/counter-list.component.html` |
+| Form | `src/app/features/counters/counter-list/counter-list.component.ts` (+ `.html`); number fields and a custom validator in `src/app/features/patterns/pattern-create/pattern-create.component.ts` |
 | HTTP service | `src/app/core/services/counter-api.service.ts` |
 | Debounced state saved to the API | `src/app/features/editor/services/create-save-pipeline.ts` + `pattern-save.service.ts` |
 | Functional guard / interceptor | `src/app/core/guards/auth.guard.ts`, `src/app/features/editor/guards/unsaved-changes.guard.ts`, `src/app/core/interceptors/auth.interceptor.ts` |
@@ -119,16 +119,18 @@ and update this file. When that MCP is connected, check any API you haven't used
 - `[class.x]` and `[style.x]` bindings, never `ngClass`/`ngStyle`. `[attr.aria-*]` for ARIA.
 - No logic beyond a ternary or a signal read in templates; put it in `computed()`. Existing small
   method calls (`lastEdited()`, `fieldInvalid()`) are fine; don't add expensive ones.
-- New forms use Signal Forms (`@angular/forms/signals`, stable in 22): a `signal()` model,
-  `form(model, (p) => { required(p.title, { message: '…' }); maxLength(p.title, COUNTER_TITLE_MAX); },
-  { submission: { action: async () => … } })`, then `<form [formRoot]="f">` (prevents the page
-  reload and sets `novalidate`) and `<input [formField]="f.title">`. Show errors when
-  `f.title().invalid() && f.title().touched()` (submit marks every field touched); read messages
-  from `errors()`. Check an unfamiliar validator with `search_documentation` first.
-- Existing forms (`pattern-create`, `counter-list`, the counter rename form) are Reactive Forms with
-  `nonNullable` controls in `[formGroup]` + `(ngSubmit)`. Change them only when reworking that
-  form, and convert the whole form, not one control. Either way: trim before sending, and mirror
-  server limits.
+- Forms are Signal Forms (`@angular/forms/signals`, stable in 22); no Reactive or template-driven
+  forms are left. A private `signal()` model, then `form(model, schema, { submission: { action } })`
+  with validators (`required`, `maxLength`, `pattern`, `min`, `email`, or `validate` returning
+  `{ kind: '…' }`). Bind `<form [formRoot]="form">` (prevents the page reload, sets `novalidate`)
+  and `<input [formField]="form.title">`, which also sets `required`/`maxlength`/`min` on the
+  input; don't add them by hand.
+- `action` is an `async` method that `await`s `firstValueFrom(api…)`, so `form().submitting()`
+  disables the submit button until it finishes and `submit()` refuses a second press. Catch
+  errors inside it and show them.
+- Show a field's error when `invalid() && (dirty() || touched())`; submitting marks every field
+  touched. Number inputs use a `number | null` model (empty is `null`). Reset with
+  `form().reset(value)`. Trim strings before sending and mirror server limits.
 
 ## 7. Styling
 
@@ -180,6 +182,9 @@ and update this file. When that MCP is connected, check any API you haven't used
 - `TestBed.configureTestingModule({ imports: [TheComponent], providers: [provideHttpClient(),
   provideHttpClientTesting(), provideRouter([]), ...] })`. Drive HTTP with
   `HttpTestingController.expectOne('/filet-crochet-api/api/...')` and `verify()` in `afterEach`.
+- Forms: set a value with `component.form.title().value.set(...)`, then `const done =
+  submit(component.form)`, flush the request and `await done`. After a DOM `submit` event, wait
+  with `await vi.waitFor(...)`.
 - Fakes: `ToastService` as `{ success: vi.fn(), error: vi.fn() }`; `HouseholdEvents` as Subjects
   with `on: (r) => changes.pipe(filter((c) => c.resource === r))`, or `EMPTY`s when unused.
 - Route inputs with `fixture.componentRef.setInput('id', ...)`; timers with `vi.useFakeTimers`,

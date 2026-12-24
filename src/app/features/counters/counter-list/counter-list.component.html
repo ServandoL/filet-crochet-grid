@@ -15,9 +15,7 @@
 
   @if (creating()) {
     <form
-      [formGroup]="form"
-      (ngSubmit)="create()"
-      novalidate
+      [formRoot]="form"
       class="app-card rounded-2xl p-4 mb-5 flex flex-col gap-3"
     >
       <div class="flex flex-col gap-1">
@@ -27,8 +25,7 @@
         <input
           id="counter-title"
           type="text"
-          [formControl]="title"
-          [attr.maxlength]="titleMax"
+          [formField]="form.title"
           autocomplete="off"
           placeholder="Blue scarf"
           class="app-input rounded-lg border px-3 py-2 min-h-[44px] text-base"
@@ -52,10 +49,10 @@
         </button>
         <button
           type="submit"
-          [disabled]="saving()"
+          [disabled]="form().submitting()"
           class="app-button-primary focus-ring rounded-lg px-4 min-h-[44px] text-sm font-semibold"
         >
-          {{ saving() ? 'Creating…' : 'Create' }}
+          {{ form().submitting() ? 'Creating…' : 'Create' }}
         </button>
       </div>
     </form>

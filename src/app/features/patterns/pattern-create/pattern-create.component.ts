@@ -1,60 +1,69 @@
-import {ChangeDetectionStrategy, Component, inject, signal} from '@angular/core';
-import {AbstractControl, FormBuilder, ReactiveFormsModule, ValidatorFn, Validators} from '@angular/forms';
-import {Router} from '@angular/router';
-import {PatternApiService} from '../../../core/services/pattern-api.service';
-import {catchError, first, of} from 'rxjs';
-import {tap} from 'rxjs/operators';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { form, FormField, FormRoot, min, required, validate } from '@angular/forms/signals';
+import { Router } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { PatternApiService } from '../../../core/services/pattern-api.service';
 
-const integerValidator: ValidatorFn = (control: AbstractControl) => {
-  const val = control.value;
-  if (val === null || val === '') return null;
-  return Number.isInteger(Number(val)) ? null : {integer: true};
-};
+/** Rows and columns are null while their inputs are empty. */
+interface NewPattern {
+  name: string;
+  rows: number | null;
+  cols: number | null;
+}
 
 @Component({
   selector: 'app-pattern-create',
-  imports: [ReactiveFormsModule],
+  imports: [FormRoot, FormField],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './pattern-create.component.html',
 })
 export class PatternCreateComponent {
-  private readonly fb = inject(FormBuilder);
   private readonly api = inject(PatternApiService);
   private readonly router = inject(Router);
 
-  readonly form = this.fb.nonNullable.group({
-    name: ['', Validators.required],
-    rows: [20, [Validators.required, Validators.min(1), integerValidator]],
-    cols: [30, [Validators.required, Validators.min(1), integerValidator]],
-  });
+  private readonly model = signal<NewPattern>({ name: '', rows: 20, cols: 30 });
+  /** Submitting marks every field touched and calls createPattern only when the form is valid. */
+  readonly form = form(
+    this.model,
+    (p) => {
+      required(p.name);
+      for (const size of [p.rows, p.cols]) {
+        required(size);
+        min(size, 1);
+        validate(size, ({ value }) => {
+          const n = value();
+          return n === null || Number.isInteger(n) ? undefined : { kind: 'integer' };
+        });
+      }
+    },
+    { submission: { action: () => this.createPattern() } },
+  );
 
-  readonly loading = signal(false);
   readonly apiError = signal<string | null>(null);
-  private readonly _submitted = signal(false);
 
-  fieldInvalid(field: 'name' | 'rows' | 'cols'): boolean {
-    const ctrl = this.form.controls[field];
-    return ctrl.invalid && (ctrl.dirty || ctrl.touched || this._submitted());
-  }
-
-  onSubmit(): void {
-    this._submitted.set(true);
-    this.apiError.set(null);
-    if (this.form.invalid) return;
-
-    this.loading.set(true);
-    const {name, rows, cols} = this.form.getRawValue();
-
-    this.api.createPattern({name, rows: Number(rows), cols: Number(cols)}).pipe(first(), tap(pattern =>
-      void this.router.navigate(['/patterns', pattern._id], {queryParams: {mode: 'edit'}})), catchError(err => {
-      this.loading.set(false);
-      this.apiError.set(err?.error?.message ?? 'Could not create pattern. Try again.');
-      return of(undefined);
-    })).subscribe();
+  fieldInvalid(field: keyof NewPattern): boolean {
+    const state = this.form[field]();
+    return state.invalid() && (state.dirty() || state.touched());
   }
 
   onCancel(): void {
     void this.router.navigate(['/patterns']);
   }
-}
 
+  /** The form stays `submitting()` (button disabled) until the editor has opened. */
+  private async createPattern(): Promise<void> {
+    const { name, rows, cols } = this.model();
+    if (rows === null || cols === null) return;
+    this.apiError.set(null);
+    try {
+      const pattern = await firstValueFrom(this.api.createPattern({ name, rows, cols }));
+      await this.router.navigate(['/patterns', pattern._id], { queryParams: { mode: 'edit' } });
+    } catch (err) {
+      const message = err instanceof HttpErrorResponse ? err.error?.message : null;
+      this.apiError.set(
+        typeof message === 'string' ? message : 'Could not create pattern. Try again.',
+      );
+    }
+  }
+}

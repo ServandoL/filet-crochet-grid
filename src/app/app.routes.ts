@@ -2,14 +2,14 @@ import { Routes } from '@angular/router';
 import { HELP_ROUTE, SETTINGS_ROUTE, ShellRouteData } from '@home/ui';
 import { authGuard } from './core/guards/auth.guard';
 import { loginRedirectGuard } from './core/guards/login-redirect.guard';
-import { LoginComponent } from './features/auth/login/login.component';
 import { unsavedChangesGuard } from './features/editor/guards/unsaved-changes.guard';
 
 export const routes: Routes = [
   {
     path: 'login',
-    component: LoginComponent,
     canActivate: [loginRedirectGuard],
+    loadComponent: () =>
+      import('./features/auth/login/login.component').then((m) => m.LoginComponent),
   },
   {
     path: 'patterns',

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { submit } from '@angular/forms/signals';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -105,51 +106,53 @@ describe('CounterListComponent', () => {
     expect(text()).toContain('13');
   });
 
-  it('creates a counter and opens it', () => {
+  it('creates a counter and opens it', async () => {
     load([]);
     const list = fixture.componentInstance;
     list.startCreating();
-    list.title.setValue('  Mittens ');
-    list.create();
+    list.form.title().value.set('  Mittens ');
+    const done = submit(list.form);
     const create = http.expectOne({ url: BASE, method: 'POST' });
     expect(create.request.body).toEqual({ title: 'Mittens' });
     create.flush(counter('c9', 'Mittens', 0));
+    await done;
     expect(router.navigate).toHaveBeenCalledWith(['/counters', 'c9']);
   });
 
-  it('creates a counter from the form without reloading the page', () => {
+  it('creates a counter from the form without reloading the page', async () => {
     load([]);
     fixture.componentInstance.startCreating();
     fixture.detectChanges();
     expect(submitForm(fixture.nativeElement, 'Mittens')).toBe(false);
     http.expectOne({ url: BASE, method: 'POST' }).flush(counter('c9', 'Mittens', 0));
-    expect(router.navigate).toHaveBeenCalledWith(['/counters', 'c9']);
+    await vi.waitFor(() => expect(router.navigate).toHaveBeenCalledWith(['/counters', 'c9']));
   });
 
   it('refuses a blank or too long title', () => {
     load([]);
     const list = fixture.componentInstance;
     list.startCreating();
-    list.title.setValue('   ');
-    list.create();
-    list.title.setValue('x'.repeat(81));
-    list.create();
+    list.form.title().value.set('   ');
+    void submit(list.form);
+    list.form.title().value.set('x'.repeat(81));
+    void submit(list.form);
     http.expectNone({ url: BASE, method: 'POST' });
     expect(list.titleInvalid()).toBe(true);
   });
 
-  it('says when the household has too many counters', () => {
+  it('says when the household has too many counters', async () => {
     load([]);
     const list = fixture.componentInstance;
     list.startCreating();
-    list.title.setValue('One more');
-    list.create();
+    list.form.title().value.set('One more');
+    const done = submit(list.form);
     http
       .expectOne({ url: BASE, method: 'POST' })
       .flush(
         { message: 'A household can have at most 200 counters' },
         { status: 409, statusText: 'Conflict' },
       );
+    await done;
     expect(toast.error).toHaveBeenCalledWith(
       'A household can have at most 200 counters. Delete one to make room.',
     );

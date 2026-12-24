@@ -19,7 +19,7 @@ Everything belongs to a **household** and syncs live across the household's devi
 | Route | Component | Notes |
 |---|---|---|
 | `/patterns` | `features/patterns/pattern-list` | cards with Edit / View / Progress |
-| `/patterns/new` | `features/patterns/pattern-create` | reactive form, then opens editor |
+| `/patterns/new` | `features/patterns/pattern-create` | Signal Form, then opens editor |
 | `/patterns/:id?mode=edit\|view\|progress` | `features/editor/grid-editor` | `canDeactivate: unsavedChangesGuard`, `shellLayout: 'fill'` |
 | `/counters` | `features/counters/counter-list` | create inline, max per household (409) |
 | `/counters/:id` | `features/counters/counter` | +1 / −1, keeps screen awake |
@@ -107,10 +107,8 @@ Icons: `@ng-icons` — register new ones in `provideIcons` in `app.config.ts`. F
 `focus-ring` / `focus-ring-inset` classes in `styles.css`. Shared-component fixes go to
 `~/WebstormProjects/home-ui-theme`, not here.
 
-**Forms.** New forms use Signal Forms (see `angular-best-practices`). Existing ones are Reactive
-forms with `nonNullable` controls, wrapped in `[formGroup]` so submit doesn't
-reload the page; show errors when `invalid && (dirty || touched || submitted)`; trim before sending;
-mirror server limits (`COUNTER_TITLE_MAX`).
+**Forms.** Signal Forms in `<form [formRoot]>` (see `angular-best-practices`); trim before sending
+and mirror server limits (`COUNTER_TITLE_MAX`).
 
 **Page titles.** Set with `Title` on load: `"<name> — Filet Crochet Grid"` style.
 

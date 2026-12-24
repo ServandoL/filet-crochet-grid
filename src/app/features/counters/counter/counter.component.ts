@@ -13,10 +13,20 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { form, FormField, FormRoot, maxLength, pattern, required } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import { Title } from '@angular/platform-browser';
-import { catchError, concatMap, debounceTime, filter, map, merge, of, Subject } from 'rxjs';
+import {
+  catchError,
+  concatMap,
+  debounceTime,
+  filter,
+  firstValueFrom,
+  map,
+  merge,
+  of,
+  Subject,
+} from 'rxjs';
 import { keepScreenAwake, ToastService } from '@home/ui';
 import { HouseholdChange, HouseholdEvents } from '@home/ui/realtime';
 import { CounterApiService } from '../../../core/services/counter-api.service';
@@ -40,7 +50,7 @@ type StepResult = { ok: true; counter: Counter } | { ok: false; status: number }
  */
 @Component({
   selector: 'app-counter',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [FormRoot, FormField, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './counter.component.html',
   host: {
@@ -68,17 +78,21 @@ export class CounterComponent {
 
   readonly menuOpen = signal(false);
   readonly renaming = signal(false);
-  readonly titleMax = COUNTER_TITLE_MAX;
-  readonly titleControl = new FormControl('', {
-    nonNullable: true,
-    validators: [
-      Validators.required,
-      Validators.maxLength(COUNTER_TITLE_MAX),
-      Validators.pattern(/\S/),
-    ],
+  private readonly renameModel = signal({ title: '' });
+  /** [formRoot] submits through saveRename() and stops the browser reloading the page. */
+  readonly renameForm = form(
+    this.renameModel,
+    (p) => {
+      required(p.title);
+      maxLength(p.title, COUNTER_TITLE_MAX);
+      pattern(p.title, /\S/);
+    },
+    { submission: { action: () => this.saveRename() } },
+  );
+  readonly titleInvalid = computed(() => {
+    const title = this.renameForm.title();
+    return title.invalid() && (title.dirty() || title.touched());
   });
-  /** [formGroup] lets Angular handle submit; a bare <form> would reload the page. */
-  readonly renameForm = new FormGroup({ title: this.titleControl });
 
   private readonly menuRoot = viewChild<ElementRef<HTMLElement>>('menuRoot');
   private readonly taps = new Subject<CountChange>();
@@ -217,7 +231,7 @@ export class CounterComponent {
 
   startRename(): void {
     this.menuOpen.set(false);
-    this.titleControl.reset(this.counter()?.title ?? '');
+    this.renameForm().reset({ title: this.counter()?.title ?? '' });
     this.renaming.set(true);
   }
 
@@ -225,22 +239,19 @@ export class CounterComponent {
     this.renaming.set(false);
   }
 
-  titleInvalid(): boolean {
-    return this.titleControl.invalid && (this.titleControl.dirty || this.titleControl.touched);
-  }
-
-  saveRename(): void {
-    this.titleControl.markAsTouched();
-    if (this.titleControl.invalid) return;
-    this.api.renameCounter(this.id(), this.titleControl.value.trim()).subscribe({
-      next: (renamed) => {
-        // Keep the count being shown: taps may still be on their way.
-        this.counter.update((c) => (c ? { ...c, title: renamed.title } : renamed));
-        this.setPageTitle(renamed.title);
-        this.renaming.set(false);
-      },
-      error: () => this.toast.error('Couldn’t rename the counter. Try again.'),
-    });
+  /** Runs only once the title is valid. */
+  private async saveRename(): Promise<void> {
+    try {
+      const renamed = await firstValueFrom(
+        this.api.renameCounter(this.id(), this.renameModel().title.trim()),
+      );
+      // Keep the count being shown: taps may still be on their way.
+      this.counter.update((c) => (c ? { ...c, title: renamed.title } : renamed));
+      this.setPageTitle(renamed.title);
+      this.renaming.set(false);
+    } catch {
+      this.toast.error('Couldn’t rename the counter. Try again.');
+    }
   }
 
   delete(): void {

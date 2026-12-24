@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, MockInstance, vi } from 'vitest';
+import { submit } from '@angular/forms/signals';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import {
@@ -188,32 +189,33 @@ describe('CounterComponent', () => {
     expect(router.navigate).toHaveBeenCalledWith(['/counters']);
   });
 
-  it('renames it and keeps the count being shown', () => {
+  it('renames it and keeps the count being shown', async () => {
     page().increment();
     page().startRename();
-    page().titleControl.setValue('  Red scarf ');
-    page().saveRename();
+    page().renameForm.title().value.set('  Red scarf ');
+    const done = submit(page().renameForm);
     const rename = http.expectOne({ url: `${BASE}/c1`, method: 'PATCH' });
     expect(rename.request.body).toEqual({ title: 'Red scarf' });
     rename.flush(counter(4, 'Red scarf'));
+    await done;
     fixture.detectChanges();
     expect(text()).toContain('Red scarf');
     expect(page().count()).toBe(5);
     steps()[0].flush(counter(5, 'Red scarf'));
   });
 
-  it('renames from the form without reloading the page', () => {
+  it('renames from the form without reloading the page', async () => {
     page().startRename();
     fixture.detectChanges();
     expect(submitForm(fixture.nativeElement, 'Red scarf')).toBe(false);
     http.expectOne({ url: `${BASE}/c1`, method: 'PATCH' }).flush(counter(4, 'Red scarf'));
-    expect(page().renaming()).toBe(false);
+    await vi.waitFor(() => expect(page().renaming()).toBe(false));
   });
 
   it('refuses a blank title', () => {
     page().startRename();
-    page().titleControl.setValue('   ');
-    page().saveRename();
+    page().renameForm.title().value.set('   ');
+    void submit(page().renameForm);
     http.expectNone({ url: `${BASE}/c1`, method: 'PATCH' });
     expect(page().titleInvalid()).toBe(true);
   });

@@ -56,17 +56,14 @@
 
     @if (renaming()) {
       <form
-        [formGroup]="renameForm"
-        (ngSubmit)="saveRename()"
-        novalidate
+        [formRoot]="renameForm"
         class="flex flex-col gap-2"
       >
         <label for="rename-title" class="text-sm font-medium app-text-muted">Title</label>
         <input
           id="rename-title"
           type="text"
-          [formControl]="titleControl"
-          [attr.maxlength]="titleMax"
+          [formField]="renameForm.title"
           autocomplete="off"
           class="app-input rounded-lg border px-3 py-2 min-h-[44px] text-base"
           [class.app-input-invalid]="titleInvalid()"
@@ -88,6 +85,7 @@
           </button>
           <button
             type="submit"
+            [disabled]="renameForm().submitting()"
             class="app-button-primary focus-ring rounded-lg px-4 min-h-[44px] text-sm font-semibold"
           >
             Save

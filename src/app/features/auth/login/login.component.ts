@@ -1,75 +1,55 @@
-import {ChangeDetectionStrategy, Component, inject, OnInit, signal} from '@angular/core';
-import {FormBuilder, ReactiveFormsModule, Validators} from '@angular/forms';
-import {Router} from '@angular/router';
-import {Title} from '@angular/platform-browser';
-import {AuthService} from '../../../core/services/auth.service';
-import {catchError, EMPTY, first} from 'rxjs';
-import {tap} from 'rxjs/operators';
+import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
+import { email, form, FormField, FormRoot, required } from '@angular/forms/signals';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Router } from '@angular/router';
+import { Title } from '@angular/platform-browser';
+import { firstValueFrom } from 'rxjs';
+import { AuthService } from '../../../core/services/auth.service';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule],
+  imports: [FormRoot, FormField],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './login.component.html',
 })
 export class LoginComponent implements OnInit {
-  private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly titleService = inject(Title);
+
+  private readonly model = signal({ email: '', password: '' });
+  /** Submitting marks every field touched and calls logIn only when the form is valid. */
+  readonly form = form(
+    this.model,
+    (p) => {
+      required(p.email);
+      email(p.email);
+      required(p.password);
+    },
+    { submission: { action: () => this.logIn() } },
+  );
+
+  readonly apiError = signal<string | null>(null);
 
   ngOnInit(): void {
     this.titleService.setTitle('Log In — Filet Crochet Grid');
   }
 
-  readonly form = this.fb.nonNullable.group({
-    email: ['', [Validators.required, Validators.email]],
-    password: ['', Validators.required],
-  });
-
-  readonly loading = signal(false);
-  readonly apiError = signal<string | null>(null);
-
-  get email() {
-    return this.form.controls.email;
+  fieldInvalid(field: 'email' | 'password'): boolean {
+    const state = this.form[field]();
+    return state.invalid() && (state.dirty() || state.touched());
   }
 
-  get password() {
-    return this.form.controls.password;
-  }
-
-  emailInvalid() {
-    return this.email.invalid && (this.email.dirty || this.email.touched || this.submitted());
-  }
-
-  passwordInvalid() {
-    return (
-      this.password.invalid && (this.password.dirty || this.password.touched || this.submitted())
-    );
-  }
-
-  private readonly _submitted = signal(false);
-
-  submitted() {
-    return this._submitted();
-  }
-
-  onSubmit(): void {
-    this._submitted.set(true);
+  /** The form stays `submitting()` (button disabled) until the patterns page has opened. */
+  private async logIn(): Promise<void> {
     this.apiError.set(null);
-
-    if (this.form.invalid) return;
-
-    this.loading.set(true);
-    const {email, password} = this.form.getRawValue();
-
-    this.auth.login(email, password).pipe(first(), tap(() => void this.router.navigate(['/patterns'])), catchError(error => {
-      this.loading.set(false);
-      this.apiError.set(error?.message ?? 'Invalid email or password.');
-      return EMPTY;
-    })).subscribe()
-
-    ;
+    const { email, password } = this.model();
+    try {
+      await firstValueFrom(this.auth.login(email, password));
+      await this.router.navigate(['/patterns']);
+    } catch (error) {
+      const message = error instanceof HttpErrorResponse ? error.error?.message : null;
+      this.apiError.set(typeof message === 'string' ? message : 'Invalid email or password.');
+    }
   }
 }
-

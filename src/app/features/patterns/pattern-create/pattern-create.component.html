@@ -2,7 +2,7 @@
   <div class="app-card w-full max-w-sm mx-auto rounded-2xl shadow-sm p-6 sm:p-8">
     <h1 class="text-xl font-semibold app-text mb-6">New Pattern</h1>
 
-    <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate class="space-y-5">
+    <form [formRoot]="form" class="space-y-5">
 
       <!-- Name -->
       <div class="flex flex-col gap-1">
@@ -10,7 +10,7 @@
         <input
           id="name"
           type="text"
-          formControlName="name"
+          [formField]="form.name"
           autocomplete="off"
           class="app-input rounded-lg border px-3 py-2 min-h-[44px] text-sm"
           [class.app-input-invalid]="fieldInvalid('name')"
@@ -28,15 +28,14 @@
           <input
             id="rows"
             type="number"
-            formControlName="rows"
-            min="1"
+            [formField]="form.rows"
             class="app-input rounded-lg border px-3 py-2 min-h-[44px] text-sm"
             [class.app-input-invalid]="fieldInvalid('rows')"
             aria-describedby="rows-error"
           />
           @if (fieldInvalid('rows')) {
             <p id="rows-error" class="text-xs app-text-danger" role="alert">
-              @if (form.controls.rows.hasError('required')) {
+              @if (form.rows().getError('required')) {
                 Required.
               } @else {
                 Must be a positive whole number.
@@ -50,15 +49,14 @@
           <input
             id="cols"
             type="number"
-            formControlName="cols"
-            min="1"
+            [formField]="form.cols"
             class="app-input rounded-lg border px-3 py-2 min-h-[44px] text-sm"
             [class.app-input-invalid]="fieldInvalid('cols')"
             aria-describedby="cols-error"
           />
           @if (fieldInvalid('cols')) {
             <p id="cols-error" class="text-xs app-text-danger" role="alert">
-              @if (form.controls.cols.hasError('required')) {
+              @if (form.cols().getError('required')) {
                 Required.
               } @else {
                 Must be a positive whole number.
@@ -82,11 +80,11 @@
         </button>
         <button
           type="submit"
-          [disabled]="loading()"
+          [disabled]="form().submitting()"
           class="app-button-primary focus-ring flex-1 rounded-lg py-2 min-h-[44px] text-sm font-semibold
                  disabled:opacity-50"
         >
-          {{ loading() ? 'Creating…' : 'Create Pattern' }}
+          {{ form().submitting() ? 'Creating…' : 'Create Pattern' }}
         </button>
       </div>
 

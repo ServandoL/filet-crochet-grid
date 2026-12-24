@@ -20,7 +20,7 @@ You are an expert in TypeScript, Angular, and scalable web application developme
 - Use `computed()` for derived state
 - Set `changeDetection: ChangeDetectionStrategy.OnPush` in `@Component` decorator
 - Prefer inline templates for small components
-- Use Signal Forms (`@angular/forms/signals`) for new forms; existing forms use Reactive forms. Never Template-driven forms
+- Use Signal Forms (`@angular/forms/signals`) for forms, not Reactive or Template-driven forms
 - Do NOT use `ngClass`, use `class` bindings instead
 - Do NOT use `ngStyle`, use `style` bindings instead
 - When using external templates/styles, use paths relative to the component TS file.

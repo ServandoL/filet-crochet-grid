@@ -6,12 +6,28 @@ import {
   OnInit,
   signal,
 } from '@angular/core';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  form,
+  FormField,
+  FormRoot,
+  maxLength,
+  pattern,
+  required,
+} from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import { Title } from '@angular/platform-browser';
 import { HttpErrorResponse } from '@angular/common/http';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { catchError, debounceTime, EMPTY, merge, of, startWith, switchMap } from 'rxjs';
+import {
+  catchError,
+  debounceTime,
+  EMPTY,
+  firstValueFrom,
+  merge,
+  of,
+  startWith,
+  switchMap,
+} from 'rxjs';
 import { NgIcon } from '@ng-icons/core';
 import { ToastService } from '@home/ui';
 import { HouseholdEvents } from '@home/ui/realtime';
@@ -24,7 +40,7 @@ import { Counter, COUNTER_TITLE_MAX } from '../../../core/models/counter.model';
  */
 @Component({
   selector: 'app-counter-list',
-  imports: [ReactiveFormsModule, RouterLink, NgIcon],
+  imports: [FormRoot, FormField, RouterLink, NgIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './counter-list.component.html',
 })
@@ -34,8 +50,6 @@ export class CounterListComponent implements OnInit {
   private readonly toast = inject(ToastService);
   private readonly titleService = inject(Title);
   private readonly events = inject(HouseholdEvents);
-
-  readonly titleMax = COUNTER_TITLE_MAX;
 
   // null while loading, then the counters ([] if the first load fails; a failed reload keeps the list).
   private readonly counters$ = merge(
@@ -53,24 +67,28 @@ export class CounterListComponent implements OnInit {
   readonly counters = computed(() => this.result() ?? []);
 
   readonly creating = signal(false);
-  readonly saving = signal(false);
-  readonly title = new FormControl('', {
-    nonNullable: true,
-    validators: [
-      Validators.required,
-      Validators.maxLength(COUNTER_TITLE_MAX),
-      Validators.pattern(/\S/),
-    ],
+  private readonly model = signal({ title: '' });
+  /** [formRoot] submits through create() and stops the browser reloading the page. */
+  readonly form = form(
+    this.model,
+    (p) => {
+      required(p.title);
+      maxLength(p.title, COUNTER_TITLE_MAX);
+      pattern(p.title, /\S/);
+    },
+    { submission: { action: () => this.create() } },
+  );
+  readonly titleInvalid = computed(() => {
+    const title = this.form.title();
+    return title.invalid() && (title.dirty() || title.touched());
   });
-  /** [formGroup] lets Angular handle submit; a bare <form> would reload the page. */
-  readonly form = new FormGroup({ title: this.title });
 
   ngOnInit(): void {
     this.titleService.setTitle('Counters — Filet Crochet Grid');
   }
 
   startCreating(): void {
-    this.title.reset('');
+    this.form().reset({ title: '' });
     this.creating.set(true);
   }
 
@@ -78,33 +96,22 @@ export class CounterListComponent implements OnInit {
     this.creating.set(false);
   }
 
-  titleInvalid(): boolean {
-    return this.title.invalid && (this.title.dirty || this.title.touched);
-  }
-
-  /** Creates the counter at 0 and opens it. */
-  create(): void {
-    this.title.markAsTouched();
-    if (this.title.invalid || this.saving()) return;
-    this.saving.set(true);
-    this.api.createCounter(this.title.value.trim()).subscribe({
-      next: (counter) => {
-        this.saving.set(false);
-        this.creating.set(false);
-        void this.router.navigate(['/counters', counter._id]);
-      },
-      error: (error: HttpErrorResponse) => {
-        this.saving.set(false);
-        const message =
-          error.status === 409 && typeof error.error?.message === 'string'
-            ? error.error.message
-            : null;
-        this.toast.error(
-          message
-            ? `${message}. Delete one to make room.`
-            : 'Couldn’t create the counter. Try again.',
-        );
-      },
-    });
+  /** Creates the counter at 0 and opens it. Runs only once the title is valid. */
+  private async create(): Promise<void> {
+    try {
+      const counter = await firstValueFrom(this.api.createCounter(this.model().title.trim()));
+      this.creating.set(false);
+      void this.router.navigate(['/counters', counter._id]);
+    } catch (error) {
+      const message =
+        error instanceof HttpErrorResponse &&
+        error.status === 409 &&
+        typeof error.error?.message === 'string'
+          ? error.error.message
+          : null;
+      this.toast.error(
+        message ? `${message}. Delete one to make room.` : 'Couldn’t create the counter. Try again.',
+      );
+    }
   }
 }

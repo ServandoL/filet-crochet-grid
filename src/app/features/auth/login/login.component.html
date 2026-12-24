@@ -4,7 +4,7 @@
       Filet Crochet
     </h1>
 
-    <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate class="space-y-5">
+    <form [formRoot]="form" class="space-y-5">
 
       <!-- Email -->
       <div class="flex flex-col gap-1">
@@ -12,17 +12,17 @@
         <input
           id="email"
           type="email"
-          formControlName="email"
+          [formField]="form.email"
           autocomplete="email"
           class="app-input rounded-lg border px-3 py-2 min-h-[44px] text-sm"
-          [class.app-input-invalid]="emailInvalid()"
+          [class.app-input-invalid]="fieldInvalid('email')"
           aria-describedby="email-error"
         />
-        @if (emailInvalid()) {
+        @if (fieldInvalid('email')) {
           <p id="email-error" class="text-xs app-text-danger" role="alert">
-            @if (email.hasError('required')) {
+            @if (form.email().getError('required')) {
               Email is required.
-            } @else if (email.hasError('email')) {
+            } @else {
               Enter a valid email address.
             }
           </p>
@@ -35,13 +35,13 @@
         <input
           id="password"
           type="password"
-          formControlName="password"
+          [formField]="form.password"
           autocomplete="current-password"
           class="app-input rounded-lg border px-3 py-2 min-h-[44px] text-sm"
-          [class.app-input-invalid]="passwordInvalid()"
+          [class.app-input-invalid]="fieldInvalid('password')"
           aria-describedby="password-error"
         />
-        @if (passwordInvalid()) {
+        @if (fieldInvalid('password')) {
           <p id="password-error" class="text-xs app-text-danger" role="alert">
             Password is required.
           </p>
@@ -57,9 +57,9 @@
         type="submit"
         class="app-button-primary focus-ring w-full rounded-lg py-2 min-h-[44px] text-sm font-semibold
                disabled:opacity-50"
-        [disabled]="loading()"
+        [disabled]="form().submitting()"
       >
-        {{ loading() ? 'Signing in…' : 'Log In' }}
+        {{ form().submitting() ? 'Signing in…' : 'Log In' }}
       </button>
 
     </form>
