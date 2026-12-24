@@ -1,6 +1,6 @@
 ---
 name: angular-best-practices
-description: Angular 22.3 best practices as this repo applies them (zoneless, standalone, signals, Reactive Forms, Tailwind 4 + @home/ui theme, Vitest, Spring Boot API). Use whenever you write, change, review or test an Angular component, service, guard, interceptor, route, template, form, style or spec in filet-crochet-grid, and when deciding whether a change belongs in the API repo instead.
+description: Angular 22.3 best practices as this repo applies them (zoneless, standalone, signals, @Service, Signal Forms, Tailwind 4 + @home/ui theme, Vitest, Spring Boot API). Use whenever you write, change, review or test an Angular component, service, guard, interceptor, route, template, form, style or spec in filet-crochet-grid, and when deciding whether a change belongs in the API repo instead.
 ---
 
 # Angular best practices: filet-crochet-grid
@@ -26,8 +26,8 @@ and update this file. When that MCP is connected, check any API you haven't used
 | Routed page that loads data and refetches | `src/app/features/patterns/pattern-list/pattern-list.component.ts` |
 | Detail page with a route `id` input, realtime and optimistic writes | `src/app/features/counters/counter/counter.component.ts` |
 | Small presentational component with input/output and a confirm dialog | `src/app/features/patterns/pattern-card/pattern-card.component.ts` (+ `.html`) |
-| Form | `src/app/features/patterns/pattern-create/pattern-create.component.ts`, `src/app/features/counters/counter-list/counter-list.component.html` |
-| HTTP service | `src/app/core/services/counter-api.service.ts` |
+| Form | Signal Forms per section 6 (none in the app yet); markup, labels and error text from `src/app/features/counters/counter-list/counter-list.component.html` |
+| HTTP service | `src/app/core/services/counter-api.service.ts`, with `@Service()` instead of `@Injectable` |
 | Debounced state saved to the API | `src/app/features/editor/services/create-save-pipeline.ts` + `pattern-save.service.ts` |
 | Functional guard / interceptor | `src/app/core/guards/auth.guard.ts`, `src/app/features/editor/guards/unsaved-changes.guard.ts`, `src/app/core/interceptors/auth.interceptor.ts` |
 | Route | `src/app/app.routes.ts` |
@@ -51,7 +51,7 @@ and update this file. When that MCP is connected, check any API you haven't used
 - Templates: every existing component uses `templateUrl` with a sibling `.html`. A new small
   component may use an inline `template` (the copilot instructions prefer it); otherwise follow
   the folder's neighbours. Don't move existing templates.
-- Import only what the template uses (`ReactiveFormsModule`, `RouterLink`, `NgIcon`, `A11yModule`);
+- Import only what the template uses (`FormRoot`, `FormField`, `RouterLink`, `NgIcon`, `A11yModule`);
   never `CommonModule`.
 - Named class exports (`export class XComponent`), selector prefix `app-`, file names
   `kebab-case.component.ts`. Routes import them with `.then((m) => m.XComponent)`.
@@ -78,10 +78,13 @@ and update this file. When that MCP is connected, check any API you haven't used
 
 ## 4. Services and DI
 
-- `@Injectable({ providedIn: 'root' })`, one job per service: `core/services/*-api.service.ts`
-  wrap `HttpClient` and return typed `Observable`s; components subscribe. Angular 22's `@Service()`
-  decorator exists but the copilot instructions say `providedIn: 'root'`; keep that until the
-  project decides to migrate (`ng generate @angular/core:service-migration` converts them).
+- New singleton services use `@Service()` from `@angular/core` (Angular 22; auto-provided in root,
+  `TestBed.inject` works as before). One job per service: `core/services/*-api.service.ts` wrap
+  `HttpClient` and return typed `Observable`s; components subscribe.
+- The 5 existing services still use `@Injectable({ providedIn: 'root' })`. Leave them unless you're
+  converting all of them in one change (`ng generate @angular/core:service-migration`).
+- Use `@Injectable` only for something that must not be auto-provided at root (a component-level
+  provider); `@Service({ autoProvided: false })` is the alternative.
 - A reusable piece of stateful logic that isn't a service is a plain factory taking a
   `DestroyRef`, like `createSavePipeline`; it must not call `inject()` itself.
 - Guards and interceptors are functions (`CanActivateFn`, `CanDeactivateFn`, `HttpInterceptorFn`).
@@ -118,11 +121,16 @@ and update this file. When that MCP is connected, check any API you haven't used
 - `[class.x]` and `[style.x]` bindings, never `ngClass`/`ngStyle`. `[attr.aria-*]` for ARIA.
 - No logic beyond a ternary or a signal read in templates; put it in `computed()`. Existing small
   method calls (`lastEdited()`, `fieldInvalid()`) are fine; don't add expensive ones.
-- Forms: Reactive Forms with `nonNullable` controls, wrapped in `[formGroup]` + `(ngSubmit)` and
-  `novalidate`, so submit never reloads the page. Show errors when
-  `invalid && (dirty || touched || submitted)`; trim before sending. Angular 22's Signal Forms
-  (`@angular/forms/signals`) are stable but the copilot instructions say Reactive Forms; don't
-  introduce them without asking.
+- New forms use Signal Forms (`@angular/forms/signals`, stable in 22): a `signal()` model,
+  `form(model, (p) => { required(p.title, { message: '…' }); maxLength(p.title, COUNTER_TITLE_MAX); },
+  { submission: { action: async () => … } })`, then `<form [formRoot]="f">` (prevents the page
+  reload and sets `novalidate`) and `<input [formField]="f.title">`. Show errors when
+  `f.title().invalid() && f.title().touched()` (submit marks every field touched); read messages
+  from `errors()`. Check an unfamiliar validator with `search_documentation` first.
+- Existing forms (`pattern-create`, `counter-list`, the counter rename form) are Reactive Forms with
+  `nonNullable` controls in `[formGroup]` + `(ngSubmit)`. Change them only when reworking that
+  form, and convert the whole form, not one control. Either way: trim before sending, and mirror
+  server limits.
 
 ## 7. Styling
 
@@ -186,10 +194,10 @@ and update this file. When that MCP is connected, check any API you haven't used
 ## Checklist
 
 - [ ] Copied the closest existing file from section 1
-- [ ] Standalone, explicit OnPush, signal inputs/outputs/queries, `host: {}`, `inject()`
+- [ ] Standalone, explicit OnPush, signal inputs/outputs/queries, `host: {}`, `inject()`, `@Service()`
 - [ ] Derived state in `computed()`; effects only for outside side effects; subscriptions end
 - [ ] HTTP only via a `core/services` API service; types match the Java DTOs
-- [ ] `@if`/`@for` with `track`; class/style bindings; Reactive Forms in `[formGroup]`
+- [ ] `@if`/`@for` with `track`; class/style bindings; new forms are Signal Forms in `[formRoot]`
 - [ ] Theme classes and `var(--theme-*)` only; `focus-ring` on interactive elements
 - [ ] Labels, roles, focus return; no axe violations in the dev console
 - [ ] Spec beside the code; `pnpm test` and `pnpm run build` pass

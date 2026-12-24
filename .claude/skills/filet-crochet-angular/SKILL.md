@@ -107,7 +107,8 @@ Icons: `@ng-icons` — register new ones in `provideIcons` in `app.config.ts`. F
 `focus-ring` / `focus-ring-inset` classes in `styles.css`. Shared-component fixes go to
 `~/WebstormProjects/home-ui-theme`, not here.
 
-**Forms.** Reactive forms with `nonNullable` controls, wrapped in `[formGroup]` so submit doesn't
+**Forms.** New forms use Signal Forms (see `angular-best-practices`). Existing ones are Reactive
+forms with `nonNullable` controls, wrapped in `[formGroup]` so submit doesn't
 reload the page; show errors when `invalid && (dirty || touched || submitted)`; trim before sending;
 mirror server limits (`COUNTER_TITLE_MAX`).
 
