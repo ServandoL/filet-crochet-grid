@@ -87,6 +87,8 @@ and update this file. When that MCP is connected, check any API you haven't used
 - Guards and interceptors are functions (`CanActivateFn`, `CanDeactivateFn`, `HttpInterceptorFn`).
   Interceptor order in `app.config.ts` matters: `sessionInterceptor, householdInterceptor,
   authInterceptor, clientIdInterceptor`.
+- Every new route is lazy (`loadComponent`) with `canActivate: [authGuard]`; shell options go in
+  `data: { ... } satisfies ShellRouteData` (`app.routes.ts`).
 - No custom `InjectionToken`s yet; configuration comes from `src/environments/environment.ts`
   (swapped for `environment.prod.ts` in production builds). Add a key to both files.
 - `localStorage` can throw: wrap reads and writes in try/catch (`auth.service.ts`).

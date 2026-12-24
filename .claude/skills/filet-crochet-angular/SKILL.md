@@ -6,8 +6,8 @@ description: How the Filet Crochet Grid Angular 22 app is built and the conventi
 # Filet Crochet Grid — Angular 22 working guide
 
 Read this before touching code here. CLAUDE.md (and the README and `.github/copilot-instructions.md`
-it imports) covers deploy, commits and the general Angular rules; this skill covers **how this app
-is actually built** and how to extend it without breaking its invariants.
+it imports) covers deploy and commits, and the `angular-best-practices` skill covers the Angular
+rules; this skill covers **how this app is actually built** and how to extend it without breaking its invariants.
 
 ## 1. What the app is
 
@@ -113,60 +113,13 @@ mirror server limits (`COUNTER_TITLE_MAX`).
 
 **Page titles.** Set with `Title` on load: `"<name> — Filet Crochet Grid"` style.
 
-## 5. Angular 22 rules (as applied here)
+## 5. Angular rules and tests
 
-The app is on Angular 22.3, **zoneless** (no zone.js, no `provideZoneChangeDetection`), strict TS
-and `strictTemplates`. If the Angular CLI MCP server (`.ai/mcp/mcp.json`) is connected, call its
-`get_best_practices` / docs search tools for version-specific detail instead of relying on memory.
-Don't use an API unless it exists in the installed version (`node_modules/@angular/core/package.json`).
+Component, state, DI, template, styling, accessibility, TypeScript and testing rules (Angular 22.3,
+zoneless, Vitest) are in the **`angular-best-practices`** skill. Read it before writing code; this
+skill covers only how this app works.
 
-Components
-- Standalone by default — never write `standalone: true`. `ChangeDetectionStrategy.OnPush` always.
-- `input()`, `input.required()`, `output()`, `model()`; `viewChild()` / `viewChild.required()`.
-  No `@Input`/`@Output`/`@ViewChild` decorators.
-- Host listeners/bindings go in the `host: {}` metadata (`'(document:keydown.escape)': 'close()'`),
-  **never** `@HostListener` / `@HostBinding`.
-- `inject()` only, no constructor injection. Mark template-only members `protected`.
-- Templates: `@if` / `@for (…; track item._id)` / `@switch` / `@let`; `[class.x]` and `[style.x]`
-  bindings, no `ngClass`/`ngStyle`; no function calls with heavy work in templates — use `computed()`.
-- `@defer` for heavy, below-the-fold or rarely opened UI.
-
-State and reactivity (zoneless means only signals, `async` pipe, events and `markForCheck` refresh the view)
-- Local state in `signal()`, derived state in `computed()`, `update`/`set` only — never mutate the value.
-- `linkedSignal()` for state that resets when an input changes (e.g. per-pattern UI state keyed by `id()`).
-- `effect()` only for side effects that leave Angular (canvas drawing, `localStorage`, focus); wrap
-  non-dependency reads in `untracked()`. Never use an effect to copy one signal into another.
-- RxJS stays where it earns its place (debounced saves, ordered taps, realtime merges): end every
-  subscription with `takeUntilDestroyed()` (or `takeUntilDestroyed(destroyRef)` outside an
-  injection context), bridge to the view with `toSignal`.
-- Don't set state in `setTimeout` expecting a render unless it's a signal (zoneless).
-
-Services, routing, HTTP
-- `@Injectable({ providedIn: 'root' })`, single responsibility, return typed `Observable`s from
-  `HttpClient` — components own subscriptions. Functional guards/interceptors (`CanActivateFn`,
-  `HttpInterceptorFn`). Lazy `loadComponent` for every new route; `satisfies ShellRouteData` for
-  shell route data.
-- Wrap `localStorage` in try/catch (it can throw); see `readToken()` / `readToolbarCollapsed()`.
-
-Accessibility (must pass axe; `axe-init.ts` runs it in dev — check the console)
-- WCAG AA contrast, visible focus, real `<button>`/`<a>`, labels for every input, `aria-live` for
-  save status, `aria-pressed` for toggles, return focus when closing popovers/dialogs (see
-  `closeSectionPopover`), `cdkTrapFocus` (CDK `A11yModule`) in modal UI. Canvas content needs a text
-  alternative or keyboard path.
-
-## 6. Tests
-
-Vitest via `@angular/build:unit-test` (`pnpm test`), jsdom. Specs sit next to the code.
-- `TestBed.configureTestingModule({ imports: [TheComponent], providers: [provideHttpClient(),
-  provideHttpClientTesting(), provideRouter([]), …] })`; drive HTTP with `HttpTestingController`
-  against `'/filet-crochet-api/api/...'` URLs; `httpTesting.verify()` in `afterEach`.
-- Stub `HouseholdEvents` with `{ changes: EMPTY, resync: EMPTY, on: () => EMPTY }`, or Subjects when
-  testing realtime behaviour; stub `ToastService` with `vi.fn()`s.
-- Set route inputs with `fixture.componentRef.setInput('id', …)`; use `vi.useFakeTimers` for
-  debounce/autosave, then `await fixture.whenStable()`.
-- Put pure logic in `grid.utils.ts` style functions and test those directly.
-
-## 7. Before you call it done
+## 6. Before you call it done
 
 1. `pnpm run build` passes (budgets: 500 kB warn initial, 4 kB per component style).
 2. `pnpm test` passes; new logic has a spec.
@@ -177,9 +130,3 @@ Vitest via `@angular/build:unit-test` (`pnpm test`), jsdom. Specs sit next to th
 4. `help.ts` updated if user-facing behaviour changed.
 5. If the API changed, the Spring repo change exists and `core/models` matches its DTOs.
 6. Don't run the `docker:*` scripts; deploy is from `~/WebstormProjects/home-server`.
-
-## Known deviations (fix when you're in that file, not as drive-by churn)
-
-- `grid-canvas` removes touch listeners in `ngOnDestroy`; `DestroyRef.onDestroy` is preferred.
-- `pattern-api.service.ts` uses `{inject}`-style imports without spaces; follow Prettier
-  (`printWidth 100`, single quotes) on new code.
