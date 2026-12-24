@@ -24,4 +24,5 @@ every API) lives in `~/WebstormProjects/home-server`; read its `README.md` for t
   `pnpm run build` must pass before a deploy; `pnpm test` runs the unit tests.
 - Commit and push straight to `main`. Messages: `feat: …` / `fix: …`, or
   `Bump @home/ui to X.Y.Z: <what changed>`.
-- Feature work is planned in `openspec/` (specs and changes).
+- `.claude/skills/filet-crochet-angular` describes how the app is built and the Angular 22 conventions to follow.
+  The old `openspec/` plans were removed in `a1437a0` and are only in git history.

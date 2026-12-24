@@ -32,10 +32,10 @@ adds `X-Household-Id` to every crochet call. Styling comes from `@home/ui/theme.
 `/household-api` to household-api on `localhost:9020` (`proxy.conf.json`), as nginx does on the home
 server.
 
-## Developed spec-first
-Features are designed before they are built. Proposals, designs, specs, and
-task lists live under `openspec/` (OpenSpec), including the archived history of
-shipped changes — start there to see how a feature evolved.
+## Design history
+Earlier features were planned spec-first with OpenSpec. The `openspec/` folder
+(proposals, designs, specs and task lists) was removed in commit `a1437a0`; check
+out an earlier commit to see how a feature evolved.
 
 ## Running locally
 ```bash
